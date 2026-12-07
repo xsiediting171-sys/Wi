@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WiFi Scanner — Lab UI</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #ff2d55;
+    --accent-dim: rgba(255, 45, 85, 0.15);
+    --good: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  header h1 {
+    font-size: 22px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .badge {
+    font-size: 12px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  select, button {
+    background: #0d1117;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .spinner.active { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .meta { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  thead th {
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  .ssid { font-weight: 600; }
+  .bssid { color: var(--muted); font-family: monospace; font-size: 12px; }
+
+  .sig-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sig-track {
+    width: 70px;
+    height: 6px;
+    background: #0d1117;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .sig-fill { height: 100%; border-radius: 3px; }
+
+  .pill {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .pill.wpa3 { background: rgba(63,185,80,0.15); color: var(--good); }
+  .pill.wpa2 { background: rgba(210,153,34,0.15); color: var(--warn); }
+  .pill.open { background: rgba(248,81,73,0.15); color: var(--bad); }
+
+  footer {
+    margin-top: 20px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    line-height: 1.6;
+  }
+  footer strong { color: var(--warn); }
+
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="dot"></span> WiFi Scanner <span class="badge">lab UI · mock data</span></h1>
+  </header>
+
+  <div class="controls">
+    <select id="ifaceSelect">
+      <option value="wlan0mon">wlan0mon (monitor mode)</option>
+      <option value="wlan1mon">wlan1mon (monitor mode)</option>
+    </select>
+    <button id="scanBtn" onclick="startScan()">
+      <span class="spinner" id="spinner"></span>
+      <span id="scanLabel">Start Scan</span>
+    </button>
+    <span class="meta" id="metaText">No scan run yet</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>SSID</th>
+        <th>BSSID</th>
+        <th>Channel</th>
+        <th>Signal</th>
+        <th>Security</th>
+      </tr>
+    </thead>
+    <tbody id="resultsBody">
+      <tr><td colspan="5" class="empty">Click "Start Scan" to see mock survey results.</td></tr>
+    </tbody>
+  </table>
+
+  <footer>
+    <strong>Note:</strong> this page shows only mock/sample data for UI demonstration — it does not
+    perform any real wireless scanning, and is not connected to any network interface. For an actual
+    survey, use an authorized tool (such as <code>wifiaudit-scan</code>) on your own router or lab network.
+  </footer>
+</div>
+
+<script>
+  // Mock network list — purely for UI demonstration, not real scan data.
+  const MOCK_NETWORKS = [
+    { ssid: "Home-WiFi-5G",     bssid: "AA:BB:CC:11:22:33", channel: 36, signal: 82, sec: "wpa3" },
+    { ssid: "Home-WiFi",        bssid: "AA:BB:CC:11:22:34", channel: 6,  signal: 74, sec: "wpa2" },
+    { ssid: "LabRouter-Test",   bssid: "DE:AD:BE:EF:00:01", channel: 11, signal: 65, sec: "wpa2" },
+    { ssid: "<hidden>",         bssid: "11:22:33:44:55:66", channel: 1,  signal: 48, sec: "wpa2" },
+    { ssid: "GuestNet",         bssid: "AA:BB:CC:11:22:35", channel: 44, signal: 39, sec: "open" },
+  ];
+
+  function sigColor(signal) {
+    if (signal >= 70) return "var(--good)";
+    if (signal >= 45) return "var(--warn)";
+    return "var(--bad)";
+  }
+
+  function secPillHTML(sec) {
+    const labelMap = { wpa3: "WPA3", wpa2: "WPA2", open: "OPEN" };
+    return `<span class="pill ${sec}">${labelMap[sec]}</span>`;
+  }
+
+  function renderResults(networks) {
+    const body = document.getElementById("resultsBody");
+    if (!networks.length) {
+      body.innerHTML = `<tr><td colspan="5" class="empty">No networks found.</td></tr>`;
+      return;
+    }
+    body.innerHTML = networks.map(n => `
+      <tr>
+        <td class="ssid">${n.ssid}</td>
+        <td class="bssid">${n.bssid}</td>
+        <td>${n.channel}</td>
+        <td>
+          <div class="sig-bar">
+            <div class="sig-track">
+              <div class="sig-fill" style="width:${n.signal}%; background:${sigColor(n.signal)};"></div>
+            </div>
+            <span>${n.signal}%</span>
+          </div>
+        </td>
+        <td>${secPillHTML(n.sec)}</td>
+      </tr>
+    `).join("");
+  }
+
+  function startScan() {
+    const btn = document.getElementById("scanBtn");
+    const spinner = document.getElementById("spinner");
+    const label = document.getElementById("scanLabel");
+    const meta = document.getElementById("metaText");
+    const iface = document.getElementById("ifaceSelect").value;
+
+    btn.disabled = true;
+    spinner.classList.add("active");
+    label.textContent = "Scanning...";
+    meta.textContent = `Scanning on ${iface}...`;
+    document.getElementById("resultsBody").innerHTML =
+      `<tr><td colspan="5" class="empty">Scanning...</td></tr>`;
+
+    // Simulated scan delay — replace with a real API/backend call if wiring this up for real.
+    setTimeout(() => {
+      renderResults(MOCK_NETWORKS);
+      btn.disabled = false;
+      spinner.classList.remove("active");
+      label.textContent = "Start Scan";
+      const now = new Date().toLocaleTimeString();
+      meta.textContent = `${MOCK_NETWORKS.length} networks found on ${iface} · last scan ${now}`;
+    }, 1400);
+  }
+</script>
+</body>
+  </html>
